@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#06040d">
+  <meta name="description" content="A fluid ASCII rose bouquet of 22,000 love notes in 117 languages. Zoom into the petals. All for you.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Language of Love">
+  <meta property="og:description" content="22,000 times in 117 languages, all for you.">
+  <meta property="og:url" content="https://language-of-love.netlify.app/">
+  <meta property="og:image" content="https://language-of-love.netlify.app/letter.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Language of Love, a crimson ASCII rose bouquet woven from 117 languages">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Language of Love</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/heart.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./main.ts"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="search-icon" viewBox="0 0 24 24">
+      <circle cx="10.4" cy="10.4" r="7.3"/><path d="m16 16 5.3 5.3"/>
+    </symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+    <symbol id="close-icon" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="book-icon" viewBox="0 0 24 24">
+      <path d="M12 6c-2-2-6-2.5-10-1.4v14c4-1.1 8-.6 10 1.4 2-2 6-2.5 10-1.4v-14C18 3.5 14 4 12 6v14"/>
+    </symbol>
+    <symbol id="shuffle-icon" viewBox="0 0 24 24">
+      <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
+    </symbol>
+    <symbol id="heart" viewBox="0 0 36 33">
+      <path fill="currentColor" stroke="none" d="M18 32C12 24-2 17 1 7c2.7-9.3 13-6 17 2C20-2 34-3 35 7c1 10-13 19-17 25Z"/>
+    </symbol>
+  </svg>
+
+  <header>
+    <button id="note" aria-haspopup="dialog">
+      <svg class="envelope" aria-hidden="true" viewBox="0 0 42 34">
+        <path d="M1.7 4.2h38v26h-38zm.6.7 18.4 14L39.5 5M2 29.7l14-14M39.3 30 25.7 15.5"/>
+        <use href="#heart" width="15" height="14" x="13.5" y="12"/>
+      </svg>
+      <span>A note for you</span>
+    </button>
+    <button id="home" hidden><svg class="left" aria-hidden="true"><use href="#arrow"/></svg> Bouquet</button>
+    <nav aria-label="Explore">
+      <button id="music" class="round" aria-label="Play music" title="Play music" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8.5 17.5v-12l12-2.6V15M8.5 9l12-2.6"/>
+          <ellipse cx="5.5" cy="18" rx="3.1" ry="2.35" transform="rotate(-18 5.5 18)"/>
+          <ellipse cx="17.5" cy="15.5" rx="3.1" ry="2.35" transform="rotate(-18 17.5 15.5)"/>
+        </svg>
+      </button>
+      <button id="book-btn" class="round" aria-label="Read all 22,000 messages" title="All 22,000 messages" aria-haspopup="dialog">
+        <svg aria-hidden="true"><use href="#book-icon"/></svg>
+      </button>
+      <button class="pill" id="find" aria-haspopup="dialog">
+        <svg aria-hidden="true"><use href="#search-icon"/></svg>Find a language
+      </button>
+    </nav>
+  </header>
+
+  <aside id="player" data-open="false" aria-label="Music player — By Your Side">
+    <div class="player-head">
+      <span class="player-title"><span class="player-dot" aria-hidden="true"></span>By Your Side</span>
+      <button id="player-close" class="player-close" aria-label="Hide music player">
+        <svg aria-hidden="true"><use href="#close-icon"/></svg>
+      </button>
+    </div>
+    <div id="player-frame"></div>
+    <div class="player-foot">
+      <span class="player-note">Plays right here while you explore</span>
+      <a class="spotify-link" href="https://open.spotify.com/track/7H3ojI1BsVy0dEJENqMt1k?si=3b87a9fd662e42c9" target="_blank" rel="noopener noreferrer">Open in Spotify ↗</a>
+    </div>
+  </aside>
+
+  <main id="journey">
+    <div class="stage">
+      <div class="aurora" aria-hidden="true"></div>
+      <canvas id="bouquet-canvas" aria-hidden="true"></canvas>
+      <section id="cover" aria-labelledby="title">
+        <div class="dedication">
+          <h1 id="title">Language <span class="line"><i>of</i> <span class="script">Love</span></span></h1>
+          <div class="hairline" aria-hidden="true"><span></span></div>
+          <p id="hint" class="hint">Zoom into any rose to read its petals</p>
+        </div>
+        <div id="bouquet" role="region" aria-label="ASCII rose bouquet — zoom into the petals to read the words"></div>
+        <button id="bloom">
+          <span>Scroll to bloom</span>
+          <svg viewBox="0 0 26 40" aria-hidden="true"><path d="M13 1v36M4 27l9 10 9-10"/></svg>
+        </button>
+      </section>
+
+      <div id="zoom-controls" data-zoomed="false" role="group" aria-label="Zoom into rose petals">
+        <button id="zoom-out" class="zoom-btn" aria-label="Zoom out" title="Zoom out">−</button>
+        <button id="zoom-petals" class="zoom-label" title="Zoom into rose petals">
+          <span id="zoom-level" aria-hidden="true">1.0×</span>
+          <span class="zoom-hint">Petals</span>
+        </button>
+        <button id="zoom-in" class="zoom-btn" aria-label="Zoom into petals" title="Zoom in">+</button>
+        <button id="zoom-reset" class="zoom-reset" hidden aria-label="Reset zoom to full bouquet">Reset</button>
+      </div>
+
+      <aside id="petal-card" hidden aria-live="polite">
+        <p id="petal-phrase"></p>
+        <div class="petal-foot">
+          <span id="petal-meta"></span>
+          <button id="petal-open">Read in full →</button>
+        </div>
+      </aside>
+
+      <section id="reader" aria-label="The languages of love" inert>
+        <div id="whispers" aria-hidden="true"></div>
+        <div id="translation" aria-live="polite" aria-atomic="true">
+          <div class="bloom-mark">
+            <button id="inspect-rose" aria-label="Zoom into this rose's ASCII petals" title="Zoom into petals">
+              <span id="rose" class="paint ascii-mark" aria-hidden="true">✿</span>
+            </button>
+          </div>
+          <h2 id="phrase" dir="auto" tabindex="-1"></h2>
+          <p id="reading"></p>
+          <p class="language"><span id="language"></span><bdi id="native"></bdi></p>
+        </div>
+        <div class="browse">
+          <button class="round" id="previous" aria-label="Previous language">
+            <svg class="left" aria-hidden="true"><use href="#arrow"/></svg>
+          </button>
+          <span id="position"></span>
+          <button class="round" id="next" aria-label="Next language">
+            <svg aria-hidden="true"><use href="#arrow"/></svg>
+          </button>
+          <button class="round" id="shuffle" aria-label="Surprise language" title="Random language">
+            <svg aria-hidden="true"><use href="#shuffle-icon"/></svg>
+          </button>
+        </div>
+        <button id="all" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#book-icon"/></svg>All 22,000 messages</button>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="letter" aria-labelledby="greeting">
+    <article>
+      <button class="close" aria-label="Close letter"><svg aria-hidden="true"><use href="#close-icon"/></svg></button>
+      <svg class="seal" aria-hidden="true"><use href="#heart"/></svg>
+      <h2 id="greeting">My love,</h2>
+      <p>I wish I could give you a rose for every time I’ve thought of you and smiled.</p>
+      <p>Until I find a garden that big, I made you this one.</p>
+      <p>Every flower holds the same three words, and I mean them every single time.</p>
+      <p class="signature">Always yours</p>
+    </article>
+  </dialog>
+
+  <dialog id="finder" aria-labelledby="finder-title">
+    <section>
+      <button class="close" aria-label="Close search"><svg aria-hidden="true"><use href="#close-icon"/></svg></button>
+      <h2 id="finder-title">Find a language</h2>
+      <label class="search">
+        <svg aria-hidden="true"><use href="#search-icon"/></svg>
+        <input id="query" autofocus type="search" dir="auto" placeholder="Search by language or phrase" aria-label="Search by language or phrase" maxlength="100" autocomplete="off" spellcheck="false">
+      </label>
+      <p id="matches" role="status"></p>
+      <div id="results"></div>
+    </section>
+  </dialog>
+
+  <dialog id="book" aria-labelledby="book-title">
+    <section>
+      <button class="close" aria-label="Close messages"><svg aria-hidden="true"><use href="#close-icon"/></svg></button>
+      <h2 id="book-title">22,000 times</h2>
+      <div id="pages" tabindex="0" role="region" aria-label="Numbered love notes"></div>
+      <div class="pagination">
+        <button id="first">First</button>
+        <form id="jump"><label>Go to <input id="number" type="number" min="1" max="22000" inputmode="numeric" required value="1" aria-label="Message number"></label>
+          <button type="submit" aria-label="Go to message"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        </form>
+        <button id="last">Last</button>
+      </div>
+    </section>
+  </dialog>
+</body>
+</html>

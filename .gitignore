@@ -1,0 +1,9 @@
+# Local development and deployment
+.env
+.env.*
+.netlify/
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store

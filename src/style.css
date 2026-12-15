@@ -337,17 +337,31 @@ h1 {
 #bouquet button:focus-visible { outline-color: var(--cyan); box-shadow: 0 0 0 5px rgba(116, 192, 252, 0.35); }
 #bouquet button span {
   position: absolute;
-  bottom: 95%;
-  padding: .45em .95em;
-  font: 400 12px/1 var(--mono);
+  bottom: 96%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: .55em 1.05em;
   color: #f4f2f8;
   background: var(--glass-strong);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 1.5em;
+  border: 1px solid rgba(255, 179, 196, 0.34);
+  border-radius: 16px;
   pointer-events: none;
+  white-space: nowrap;
   opacity: 0;
   translate: 0 8px;
-  transition: opacity .18s, translate .24s var(--ease);
+  transition: opacity .2s var(--ease), translate .26s var(--ease);
+}
+#bouquet button span em {
+  font: 400 15px/1.2 var(--display);
+  font-style: normal;
+  color: #ffe5ec;
+}
+#bouquet button span small {
+  font: 400 10.5px/1 var(--mono);
+  letter-spacing: .06em;
+  color: var(--muted);
 }
 #bouquet button:focus-visible span { opacity: 1; translate: 0; }
 @media (hover:hover) {

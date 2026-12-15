@@ -33,16 +33,32 @@ dialog h2 { font: 400 clamp(24px, 3vw, 34px)/1.15 var(--display); letter-spacing
 #letter article {
   text-align: center;
   align-items: center;
-  padding: 42px 10%;
+  padding: 44px 10%;
   gap: 1.05em;
-  font-size: clamp(17px, 2.4vw, 20px);
-  line-height: 1.5;
+  font-size: clamp(17px, 2.3vw, 20px);
+  line-height: 1.55;
   overflow: auto;
   background:
-    radial-gradient(90% 60% at 50% 0%, rgba(255, 92, 168, 0.16), transparent 70%),
-    radial-gradient(80% 60% at 50% 100%, rgba(56, 242, 255, 0.1), transparent 70%);
+    radial-gradient(90% 60% at 50% 0%, rgba(230, 41, 82, 0.16), transparent 70%),
+    radial-gradient(80% 60% at 50% 100%, rgba(168, 17, 53, 0.12), transparent 70%);
 }
-.seal { width: 28px; color: var(--red); }
+#letter article::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 179, 196, 0.14);
+  pointer-events: none;
+}
+.seal {
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff476f, #9c0f30);
+  color: #ffe5ec;
+  border: 1px solid rgba(255, 194, 209, 0.45);
+}
 #letter h2, .signature {
   font: 400 1.55em/1.15 var(--display);
   letter-spacing: -.03em;
@@ -175,5 +191,13 @@ dialog h2 { font: 400 clamp(24px, 3vw, 34px)/1.15 var(--display); letter-spacing
 }
 @media (prefers-reduced-motion: no-preference) {
   dialog[open] { animation: enter .38s var(--ease); }
+  #letter[open] p { animation: letterLine .6s var(--ease) both; }
+  #letter[open] p:nth-of-type(1) { animation-delay: .08s; }
+  #letter[open] p:nth-of-type(2) { animation-delay: .18s; }
+  #letter[open] p:nth-of-type(3) { animation-delay: .28s; }
+  #letter[open] p:nth-of-type(4) { animation-delay: .38s; }
+  #letter[open] .seal { animation: sealPulse 3.6s ease-in-out infinite; }
 }
 @keyframes enter { from { opacity: 0; transform: translateY(16px) scale(.97); } }
+@keyframes letterLine { from { opacity: 0; transform: translateY(10px); } }
+@keyframes sealPulse { 50% { transform: scale(1.06); } }

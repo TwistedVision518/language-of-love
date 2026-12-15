@@ -79,6 +79,16 @@ interface BurstWord {
   life: number
 }
 
+interface ShootingLight {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  len: number
+  life: number
+  nextAt: number
+}
+
 export interface BouquetController {
   render: (progress: number, index: number, offset: number, reduce: boolean) => void
   resize: () => void
@@ -148,6 +158,11 @@ export function createBouquet(
   }))
   let burstWordCursor = 0
   const burstColors = ['#e62952', '#ff5c82', '#bd173c', '#ff85a1']
+
+  // Dreamy crimson-pearl shooting light that glides across the sky every few seconds
+  const comet: ShootingLight = { x: 0, y: 0, vx: 0, vy: 0, len: 0, life: 0, nextAt: 2.2 }
+  // Opening bloom-in animation start timestamp
+  const openStart = performance.now()
 
   function spawnBurst(x: number, y: number) {
     if (stateReduce) return
@@ -278,6 +293,7 @@ export function createBouquet(
   })
 
   // Accessible rose hotspots aligned with the 12 crimson ASCII roses.
+  // Hovering previews that rose's actual "I love you" phrase + language name.
   let hoveredRose = -1
   roseSpecs.forEach((spec, i) => {
     const language = languages[i]!
@@ -287,7 +303,12 @@ export function createBouquet(
     button.style.top = (spec.y * 0.5 + 0.5) * 100 + '%'
     button.style.setProperty('--size', spec.radius * 92 + '%')
     const label = document.createElement('span')
-    label.textContent = language.name
+    const phraseEl = document.createElement('em')
+    phraseEl.lang = language.code
+    phraseEl.textContent = language.phrase
+    const nameEl = document.createElement('small')
+    nameEl.textContent = language.name
+    label.append(phraseEl, nameEl)
     button.append(label)
     button.onpointerenter = () => { hoveredRose = i }
     button.onpointerleave = () => { if (hoveredRose === i) hoveredRose = -1 }
@@ -783,6 +804,45 @@ export function createBouquet(
       ctx.drawImage(auraSprite, smoothPtrScreenX - auraSize * 0.5, smoothPtrScreenY - auraSize * 0.5, auraSize, auraSize)
     }
 
+    // 0b. Occasional dreamy crimson-pearl shooting light across the obsidian sky
+    if (!stateReduce) {
+      if (comet.life <= 0 && t >= comet.nextAt) {
+        comet.x = viewW * (0.12 + Math.random() * 0.65)
+        comet.y = viewH * (0.06 + Math.random() * 0.34)
+        const angle = 0.32 + Math.random() * 0.32
+        const speed = 420 + Math.random() * 220
+        comet.vx = Math.cos(angle) * speed
+        comet.vy = Math.sin(angle) * speed
+        comet.len = 95 + Math.random() * 65
+        comet.life = 1
+        comet.nextAt = t + 4.8 + Math.random() * 4.5
+      }
+      if (comet.life > 0) {
+        comet.x += comet.vx * dtSec
+        comet.y += comet.vy * dtSec
+        comet.life = Math.max(0, comet.life - dtSec * 1.15)
+        const speed = Math.hypot(comet.vx, comet.vy) || 1
+        const tx = comet.x - (comet.vx / speed) * comet.len * comet.life
+        const ty = comet.y - (comet.vy / speed) * comet.len * comet.life
+        const alpha = Math.sin(comet.life * Math.PI) * 0.55
+        ctx.save()
+        ctx.globalAlpha = alpha
+        ctx.strokeStyle = '#ffc2d1'
+        ctx.lineWidth = 1.25
+        ctx.lineCap = 'round'
+        ctx.beginPath()
+        ctx.moveTo(tx, ty)
+        ctx.lineTo(comet.x, comet.y)
+        ctx.stroke()
+        ctx.globalAlpha = alpha * 1.4
+        ctx.fillStyle = '#fff0f5'
+        ctx.beginPath()
+        ctx.arc(comet.x, comet.y, 1.8, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+      }
+    }
+
     // 1. Soft crimson heartbeat / bloom pulse rings (syncs to 72 BPM when music is active)
     const ringFade = 1 - ease(zoomMix * 1.15)
     if (ringFade > 0.02) {
@@ -969,27 +1029,33 @@ export function createBouquet(
       }
     }
 
-    // 5. GPU-Cached 12-Rose Crimson ASCII Bouquet with 3D cursor tilt & magnetic proximity bloom!
+    // 5. GPU-Cached 12-Rose Crimson ASCII Bouquet with opening bloom-in, 3D cursor tilt & hover halo!
     const glyphAlpha = Math.max(0.11, 1 - ease((camZoom - 2.2) / 2.1))
     const damp = 1 / Math.sqrt(camZoom)
-    ctx.globalAlpha = glyphAlpha
+    const elapsedOpen = stateReduce ? 10 : (now - openStart) * 0.001
+    const foliageIntro = ease(elapsedOpen / 1.1)
+    ctx.globalAlpha = glyphAlpha * foliageIntro
 
     const foliageShiftX = stateReduce ? 0 : px * 0.18 * damp
     const foliageShiftY = stateReduce ? 0 : py * 0.18 * damp
-    const fDrawSize = scale / 0.48
+    const fDrawSize = (scale / 0.48) * (0.92 + 0.08 * foliageIntro)
     ctx.drawImage(foliageSprite, cx + foliageShiftX - camX * scale - fDrawSize * 0.5, cy + foliageShiftY - camY * scale - fDrawSize * 0.5, fDrawSize, fDrawSize)
 
     for (let k = 0; k < drawOrder.length; k++) {
       const idx = drawOrder[k]!
       const spec = roseSpecs[idx]!
+      // Staggered organic unfurl on initial page load
+      const roseIntro = ease((elapsedOpen - k * 0.045) / 0.85)
+      if (roseIntro <= 0.01) continue
       const depthLayer = 0.22 + (k / drawOrder.length) * 0.22
       const swayX = stateReduce ? 0 : Math.sin(t * 0.8 + spec.seed) * 0.006 * damp
       const swayY = stateReduce ? 0 : Math.cos(t * 0.65 + spec.seed * 1.3) * 0.005 * damp
-      let rx = cx + (spec.x + swayX - camX) * scale + (stateReduce ? 0 : px * depthLayer * damp)
-      let ry = cy + (spec.y + swayY - camY) * scale + (stateReduce ? 0 : py * depthLayer * damp)
+      const introSpread = 0.78 + 0.22 * roseIntro
+      let rx = cx + (spec.x * introSpread + swayX - camX) * scale + (stateReduce ? 0 : px * depthLayer * damp)
+      let ry = cy + (spec.y * introSpread + swayY - camY) * scale + (stateReduce ? 0 : py * depthLayer * damp)
 
       // Magnetic cursor proximity bloom & gentle lean on nearby roses
-      let proximityBoost = hoveredRose === idx && camZoom < 1.2 ? 0.06 : 0
+      let proximityBoost = hoveredRose === idx && camZoom < 1.2 ? 0.075 : 0
       if (pointerActive && !stateReduce && camZoom < 2.2) {
         const dx = rx - smoothPtrScreenX
         const dy = ry - smoothPtrScreenY
@@ -1003,11 +1069,24 @@ export function createBouquet(
         }
       }
 
-      const drawSize = (spec.radius * scale / 0.42) * (1 + proximityBoost)
+      const drawSize = (spec.radius * scale / 0.42) * (0.74 + 0.26 * roseIntro) * (1 + proximityBoost)
       if (rx + drawSize * 0.5 < -20 || rx - drawSize * 0.5 > viewW + 20 || ry + drawSize * 0.5 < -20 || ry - drawSize * 0.5 > viewH + 20) {
         continue
       }
+      ctx.globalAlpha = glyphAlpha * roseIntro
       ctx.drawImage(roseSprites[idx]!, rx - drawSize * 0.5, ry - drawSize * 0.5, drawSize, drawSize)
+
+      // Delicate luminous halo ring around the hovered rose
+      if (hoveredRose === idx && camZoom < 1.35) {
+        ctx.save()
+        ctx.globalAlpha = 0.52
+        ctx.strokeStyle = '#ffb3c4'
+        ctx.lineWidth = 1.15
+        ctx.beginPath()
+        ctx.arc(rx, ry, spec.radius * scale * 1.08, 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.restore()
+      }
     }
 
     // 6. Semantic Zoom — GPU-scaled fixed-font "I love you" phrases (zero per-frame font thrash!)

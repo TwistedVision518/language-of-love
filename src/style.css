@@ -14,6 +14,12 @@
   --petal: #e62952;
   --line: rgba(255, 255, 255, 0.12);
   --paper: #08060a;
+  --bg-top: #140910;
+  --bg-mid: #09060b;
+  --bg-bot: #060408;
+  --title-grad: linear-gradient(115deg, #ff476f 0%, #e62952 52%, #ffb3c4 100%);
+  --aurora-a: rgba(214, 30, 74, 0.20);
+  --aurora-b: rgba(148, 16, 48, 0.14);
   --glass: rgba(14, 10, 16, 0.90);
   --glass-strong: rgba(16, 11, 18, 0.95);
   --display: 'Instrument Serif', 'Noto', Georgia, serif;
@@ -31,10 +37,11 @@
 body, h1, h2, p { margin: 0; }
 body {
   background:
-    radial-gradient(65% 55% at 72% 52%, rgba(168, 17, 53, 0.16) 0%, transparent 70%),
-    radial-gradient(60% 50% at 24% 30%, rgba(110, 14, 42, 0.12) 0%, transparent 70%),
-    radial-gradient(120% 80% at 50% 0%, #140910 0%, #09060b 54%, #060408 100%);
+    radial-gradient(65% 55% at 72% 52%, var(--aurora-a) 0%, transparent 70%),
+    radial-gradient(60% 50% at 24% 30%, var(--aurora-b) 0%, transparent 70%),
+    radial-gradient(120% 80% at 50% 0%, var(--bg-top) 0%, var(--bg-mid) 54%, var(--bg-bot) 100%);
   min-height: 100svh;
+  transition: background-color .6s var(--ease);
 }
 /* Whisper-quiet architectural dot matrix */
 body::before {
@@ -233,14 +240,14 @@ nav, #all, .browse { font: 400 clamp(13px, 0.92vw, 15px)/1.1 var(--sans); }
   height: 72vmax;
   top: -18vmax;
   right: -12vmax;
-  background: radial-gradient(circle, rgba(214, 30, 74, 0.22) 0%, rgba(128, 12, 42, 0.08) 46%, transparent 72%);
+  background: radial-gradient(circle, var(--aurora-a) 0%, var(--aurora-b) 46%, transparent 72%);
 }
 .aurora::after {
   width: 64vmax;
   height: 64vmax;
   bottom: -22vmax;
   left: -14vmax;
-  background: radial-gradient(circle, rgba(168, 17, 53, 0.18) 0%, rgba(92, 10, 34, 0.06) 48%, transparent 72%);
+  background: radial-gradient(circle, var(--aurora-b) 0%, transparent 72%);
 }
 .stage.zoomed { cursor: grab; touch-action: none; }
 .stage.zoomed.dragging { cursor: grabbing; }
@@ -275,7 +282,7 @@ h1 {
   display: inline-block;
   font: italic 400 1.08em/.94 var(--display);
   letter-spacing: -.02em;
-  background: linear-gradient(115deg, #ff476f 0%, #e62952 52%, #ffb3c4 100%);
+  background: var(--title-grad);
   background-size: 180% 180%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -294,13 +301,13 @@ h1 {
   content: "";
   flex: 1;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(230, 41, 82, 0.55), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--red) 60%, transparent), transparent);
 }
 .hairline span {
   width: 5px;
   height: 5px;
   rotate: 45deg;
-  background: #e62952;
+  background: var(--red);
   opacity: 0.85;
 }
 .hint {
@@ -370,7 +377,7 @@ h1 {
 #bloom {
   position: absolute;
   left: var(--center);
-  bottom: 7%;
+  bottom: 11.5%;
   translate: -50% 0;
   flex-direction: column;
   gap: 1.3svh;
@@ -396,6 +403,51 @@ h1 {
   background: radial-gradient(circle at 38% 36%, color-mix(in srgb, var(--rose-mid, var(--red)) 45%, transparent) 0%, rgba(16, 16, 26, 0.92) 78%);
   border: 1px solid color-mix(in srgb, var(--rose-light, var(--red)) 55%, transparent);
   flex: none;
+}
+
+#day-picker {
+  position: fixed;
+  z-index: 6;
+  left: 4.5vw;
+  bottom: max(3.4svh, env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 100px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  font: 400 12px/1 var(--mono);
+  color: var(--muted);
+  transition: opacity .28s var(--ease), transform .28s var(--ease);
+}
+.stage.zoomed #day-picker {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px);
+}
+.day-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.day-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font: 500 11.5px/1 var(--mono);
+  color: var(--muted);
+}
+.day-btn:hover { color: #ffffff; background: rgba(255, 255, 255, 0.08); }
+.day-btn[aria-pressed="true"] {
+  color: #09060b;
+  background: var(--cyan);
+  font-weight: 600;
+}
+.day-flower {
+  white-space: nowrap;
+  color: #e6dfe8;
+  letter-spacing: .02em;
 }
 
 #zoom-controls {
@@ -570,6 +622,17 @@ h1 {
   #bouquet { width: min(88vw, 42svh); left: 50%; top: 61.5%; }
   #bloom { left: 26%; bottom: max(2svh, env(safe-area-inset-bottom)); gap: .7svh; min-height: 44px; font-size: 10px; }
   #bloom svg { height: 2.6svh; }
+  #day-picker {
+    left: 50%;
+    translate: -50% 0;
+    bottom: auto;
+    top: calc(max(2.2svh, 12px, env(safe-area-inset-top)) + 50px);
+    padding: 4px 10px 4px 5px;
+    gap: 8px;
+    font-size: 11px;
+  }
+  .day-btn { width: 24px; height: 24px; font-size: 10.5px; }
+  .day-flower { display: none; }
   #zoom-controls { right: 4vw; bottom: max(2.2svh, env(safe-area-inset-bottom)); }
   #zoom-controls[data-zoomed="true"] { right: 50%; translate: 50% 0; }
   .stage:has(#reader:not([inert])) #zoom-controls { bottom: auto; top: max(9.5svh, 64px); right: 4.5vw; translate: none; }

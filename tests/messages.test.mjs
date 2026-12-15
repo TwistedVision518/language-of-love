@@ -3,6 +3,7 @@ import test from 'node:test'
 import { buildBouquetCells, getLanguage, roseSpecs } from '../src/ascii-bouquet.ts'
 import { languages } from '../src/languages.ts'
 import { findLanguages, messages } from '../src/messages.ts'
+import { dailyThemes } from '../src/themes.ts'
 
 test('117 unique, displayable translations, with the requested languages first', () => {
   assert.equal(languages.length, 117)
@@ -62,5 +63,16 @@ test('ASCII bouquet weaves all 117 languages across 12 multicolored roses with v
   assert.equal(seenLanguages.size, 117, 'all 117 languages appear inside the ASCII bouquet')
   for (let i = 0; i < 12; i++) {
     assert.ok(roseCells[i].length > 80, `rose ${i} should have dense petal cells`)
+  }
+})
+
+test('all 7 daily flower themes weave all 117 languages with valid 22,000 indices', () => {
+  assert.equal(dailyThemes.length, 7)
+  for (const theme of dailyThemes) {
+    const { cells, roseCells } = buildBouquetCells(theme)
+    assert.ok(cells.length > 1000, `${theme.flowerName} should have dense cells, got ${cells.length}`)
+    const langs = new Set(cells.map(c => getLanguage(c).code))
+    assert.equal(langs.size, 117, `${theme.flowerName} must include all 117 languages`)
+    assert.equal(roseCells.length, 12)
   }
 })

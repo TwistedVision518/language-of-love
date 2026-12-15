@@ -1,18 +1,21 @@
 import {
   buildBouquetCells,
   getLanguage,
-  rosePalettes,
   roseSpecs,
+  type DriftingPetal,
   type PetalCell,
 } from './ascii-bouquet.ts'
 import { languages } from './languages.ts'
+import { dailyThemes, type DailyFlowerTheme } from './themes.ts'
+
+let activeTheme: DailyFlowerTheme = dailyThemes[0]!
 
 export function roseColor(index: number) {
   return roseSpecs[index]?.color ?? index % 6
 }
 
 export function paint(index: number, element = document.createElement('span')) {
-  const palette = rosePalettes[index % rosePalettes.length]!
+  const palette = activeTheme.palettes[index % activeTheme.palettes.length]!
   element.className = 'paint ascii-mark'
   element.style.setProperty('--rose-deep', palette[0])
   element.style.setProperty('--rose-mid', palette[1])
@@ -92,6 +95,7 @@ interface ShootingLight {
 export interface BouquetController {
   render: (progress: number, index: number, offset: number, reduce: boolean) => void
   resize: () => void
+  setTheme: (theme: DailyFlowerTheme) => void
   zoomToRose: (roseIndex: number, zoom?: number) => void
   zoomBy: (factor: number) => void
   resetZoom: () => void
@@ -101,7 +105,9 @@ export interface BouquetController {
 export function createBouquet(
   select: (index: number) => void,
   onZoomChange?: (zoomed: boolean, zoom: number) => void,
+  initialTheme: DailyFlowerTheme = dailyThemes[0]!,
 ): BouquetController {
+  activeTheme = initialTheme
   const stage = document.querySelector<HTMLElement>('.stage')!
   const aurora = document.querySelector<HTMLElement>('.aurora')!
   const canvas = document.querySelector<HTMLCanvasElement>('#bouquet-canvas')!
@@ -117,26 +123,27 @@ export function createBouquet(
   const petalMeta = document.querySelector<HTMLElement>('#petal-meta')!
   const petalOpen = document.querySelector<HTMLButtonElement>('#petal-open')!
 
-  const { cells, roseCells, drifting } = buildBouquetCells()
-  const foliageCells = cells.filter(c => c.roseIndex < 0)
-  // Pre-sort word cells by script type so ctx.font only switches ONCE per frame!
-  const wordCells = cells
-    .filter(c => c.lodTier <= 2)
-    .sort((a, b) => Number(a.isNonLatin) - Number(b.isNonLatin))
+  let currentTheme = initialTheme
+  let cells: PetalCell[] = []
+  let roseCells: PetalCell[][] = []
+  let drifting: DriftingPetal[] = []
+  let foliageCells: PetalCell[] = []
+  let wordCells: PetalCell[] = []
   const numbers = new Intl.NumberFormat('en-US')
 
-  // Pre-bake soft crimson cursor aura sprite ONCE (1 GPU drawImage per frame, 0 gradient cost!)
+  // Pre-bake soft cursor aura sprite ONCE per theme (1 GPU drawImage per frame, 0 gradient cost!)
   const AURA_TEX = 256
   const auraSprite = document.createElement('canvas')
   auraSprite.width = AURA_TEX
   auraSprite.height = AURA_TEX
-  {
+  function bakeAura() {
     const actx = auraSprite.getContext('2d')!
+    actx.clearRect(0, 0, AURA_TEX, AURA_TEX)
     const half = AURA_TEX * 0.5
     const grad = actx.createRadialGradient(half, half, 0, half, half, half)
-    grad.addColorStop(0, 'rgba(255, 71, 111, 0.18)')
-    grad.addColorStop(0.42, 'rgba(214, 30, 74, 0.08)')
-    grad.addColorStop(1, 'rgba(214, 30, 74, 0)')
+    grad.addColorStop(0, currentTheme.css.auraRgba0)
+    grad.addColorStop(0.42, currentTheme.css.auraRgba1)
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)')
     actx.fillStyle = grad
     actx.fillRect(0, 0, AURA_TEX, AURA_TEX)
   }
@@ -157,15 +164,15 @@ export function createBouquet(
     x: 0, y: 0, vy: 0, text: '', life: 0,
   }))
   let burstWordCursor = 0
-  const burstColors = ['#e62952', '#ff5c82', '#bd173c', '#ff85a1']
 
-  // Dreamy crimson-pearl shooting light that glides across the sky every few seconds
+  // Dreamy shooting light that glides across the sky every few seconds
   const comet: ShootingLight = { x: 0, y: 0, vx: 0, vy: 0, len: 0, life: 0, nextAt: 2.2 }
   // Opening bloom-in animation start timestamp
-  const openStart = performance.now()
+  let openStart = performance.now()
 
   function spawnBurst(x: number, y: number) {
     if (stateReduce) return
+    const tones = currentTheme.petalTones
     for (let i = 0; i < 4; i++) {
       const bp = burstPetals[burstPetalCursor++ % burstPetals.length]!
       const angle = (Math.PI * 2 * i) / 4 + Math.random() * 0.9
@@ -178,7 +185,7 @@ export function createBouquet(
       bp.spin = (Math.random() - 0.5) * 2.4
       bp.size = 4.5 + Math.random() * 3.5
       bp.life = 1
-      bp.color = burstColors[burstPetalCursor % burstColors.length]!
+      bp.color = tones[burstPetalCursor % tones.length]!
     }
     const bw = burstWords[burstWordCursor++ % burstWords.length]!
     const lang = languages[Math.floor(Math.random() * languages.length)]!
@@ -190,7 +197,7 @@ export function createBouquet(
     ensureLoop()
   }
 
-  // Offscreen GPU-cached bitmaps for the 12 crimson ASCII roses + foliage
+  // Offscreen GPU-cached bitmaps for the 12 ASCII blooms + foliage
   const FOLIAGE_TEX = 840
   const ROSE_TEX = 360
   const foliageSprite = document.createElement('canvas')
@@ -204,6 +211,7 @@ export function createBouquet(
   })
 
   function bakeSprites() {
+    bakeAura()
     const fctx = foliageSprite.getContext('2d')!
     fctx.clearRect(0, 0, FOLIAGE_TEX, FOLIAGE_TEX)
     fctx.textAlign = 'center'
@@ -226,10 +234,10 @@ export function createBouquet(
       const half = ROSE_TEX * 0.5
       const rScale = (ROSE_TEX * 0.42) / spec.radius
 
-      const pal = rosePalettes[spec.color]!
+      const pal = currentTheme.palettes[spec.color % currentTheme.palettes.length]!
       const grad = rctx.createRadialGradient(half, half, ROSE_TEX * 0.04, half, half, ROSE_TEX * 0.46)
-      grad.addColorStop(0, pal[1] + '44')
-      grad.addColorStop(0.55, pal[0] + '22')
+      grad.addColorStop(0, pal[1] + '3d')
+      grad.addColorStop(0.55, pal[0] + '1e')
       grad.addColorStop(1, pal[0] + '00')
       rctx.fillStyle = grad
       rctx.beginPath()
@@ -238,7 +246,7 @@ export function createBouquet(
 
       rctx.textAlign = 'center'
       rctx.textBaseline = 'middle'
-      const glyphPx = Math.max(9, spec.radius * rScale * 0.175)
+      const glyphPx = Math.max(8.5, spec.radius * rScale * (currentTheme.shape === 'spider-lily' ? 0.16 : 0.175))
       const latinFont = `500 ${glyphPx.toFixed(1)}px "JetBrains Mono Variable", "Noto", monospace`
       const nativeFont = `400 ${(glyphPx * 0.94).toFixed(1)}px "Noto", "JetBrains Mono Variable", sans-serif`
       for (const cell of roseCells[idx]!) {
@@ -249,11 +257,26 @@ export function createBouquet(
       }
     })
   }
-  bakeSprites()
-  document.fonts?.ready.then(() => {
+
+  function loadThemeData(theme: DailyFlowerTheme) {
+    currentTheme = theme
+    activeTheme = theme
+    const built = buildBouquetCells(theme)
+    cells = built.cells
+    roseCells = built.roseCells
+    drifting = built.drifting
+    foliageCells = cells.filter(c => c.roseIndex < 0)
+    wordCells = cells
+      .filter(c => c.lodTier <= 2)
+      .sort((a, b) => Number(a.isNonLatin) - Number(b.isNonLatin))
+    fallingPetals.forEach((pt, i) => {
+      pt.color = theme.petalTones[i % theme.petalTones.length]!
+    })
+    embers.forEach((em, i) => {
+      em.color = theme.emberTones[i % theme.emberTones.length]!
+    })
     bakeSprites()
-    ensureLoop()
-  })
+  }
 
   // Drifting crimson rose petals + rising luminous embers
   const petalTones = ['#d61f4a', '#a81135', '#ff5c82', '#7a0d27', '#f03e65']
@@ -277,7 +300,7 @@ export function createBouquet(
     }
   })
 
-  const emberTones = ['#ff85a1', '#ffb3c4', '#ff476f', '#ffe0e8']
+  const emberTones = currentTheme.emberTones
   const embers: Ember[] = Array.from({ length: 24 }, (_, i) => {
     const s1 = Math.sin(i * 45.164 + 2.1) * 43758.5453
     const s2 = Math.sin(i * 19.317 + 0.8) * 43758.5453
@@ -290,6 +313,12 @@ export function createBouquet(
       color: emberTones[i % emberTones.length]!,
       phase: i * 0.91,
     }
+  })
+
+  loadThemeData(initialTheme)
+  document.fonts?.ready.then(() => {
+    bakeSprites()
+    ensureLoop()
   })
 
   // Accessible rose hotspots aligned with the 12 crimson ASCII roses.
@@ -827,7 +856,7 @@ export function createBouquet(
         const alpha = Math.sin(comet.life * Math.PI) * 0.55
         ctx.save()
         ctx.globalAlpha = alpha
-        ctx.strokeStyle = '#ffc2d1'
+        ctx.strokeStyle = currentTheme.css.comet
         ctx.lineWidth = 1.25
         ctx.lineCap = 'round'
         ctx.beginPath()
@@ -857,14 +886,14 @@ export function createBouquet(
         const cycle = (t * pulseSpeed + p / 3) % 1
         const r = scale * (0.36 + cycle * 0.88)
         ctx.globalAlpha = (1 - cycle) * (1 - cycle) * 0.22 * beatGlow * ringFade
-        ctx.strokeStyle = p === 1 ? '#ff85a1' : '#e62952'
+        ctx.strokeStyle = p === 1 ? currentTheme.css.ringB : currentTheme.css.ringA
         ctx.lineWidth = musicActive ? 1.35 : 1.1
         ctx.beginPath()
         ctx.arc(0, 0, r, 0, Math.PI * 2)
         ctx.stroke()
       }
       ctx.globalAlpha = 0.15 * ringFade
-      ctx.strokeStyle = '#ff6b8b'
+      ctx.strokeStyle = currentTheme.css.ringB
       ctx.lineWidth = 0.9
       ctx.setLineDash([3, 12])
       ctx.rotate(t * 0.04 + (smoothPtrX - 0.5) * 0.35)
@@ -949,7 +978,7 @@ export function createBouquet(
         m.vy *= 0.96
         m.life = Math.max(0, m.life - dtSec * 1.45)
         ctx.globalAlpha = m.life * 0.55
-        ctx.fillStyle = '#ff85a1'
+        ctx.fillStyle = currentTheme.css.accentSoft
         ctx.beginPath()
         ctx.arc(m.x, m.y, m.r * m.life, 0, Math.PI * 2)
         ctx.fill()
@@ -988,7 +1017,7 @@ export function createBouquet(
         ctx.translate(bw.x, bw.y)
         ctx.scale(0.88, 0.88)
         ctx.globalAlpha = Math.sin(bw.life * Math.PI) * 0.75
-        ctx.fillStyle = '#ffb3c4'
+        ctx.fillStyle = currentTheme.css.comet
         ctx.fillText(bw.text, 0, 0)
         ctx.restore()
       }
@@ -1080,7 +1109,7 @@ export function createBouquet(
       if (hoveredRose === idx && camZoom < 1.35) {
         ctx.save()
         ctx.globalAlpha = 0.52
-        ctx.strokeStyle = '#ffb3c4'
+        ctx.strokeStyle = currentTheme.css.accentSoft
         ctx.lineWidth = 1.15
         ctx.beginPath()
         ctx.arc(rx, ry, spec.radius * scale * 1.08, 0, Math.PI * 2)
@@ -1204,7 +1233,7 @@ export function createBouquet(
           ctx.beginPath()
           ctx.roundRect(-162, -32, 324, 64, 32)
           ctx.fill()
-          ctx.strokeStyle = 'rgba(255, 179, 196, 0.65)'
+          ctx.strokeStyle = currentTheme.css.accentSoft
           ctx.lineWidth = 1.2
           ctx.stroke()
           ctx.textAlign = 'center'
@@ -1213,7 +1242,7 @@ export function createBouquet(
           ctx.fillStyle = '#ffe5ec'
           ctx.fillText('♥  You found the heart of the bouquet', 0, -9)
           ctx.font = '400 11.5px "JetBrains Mono Variable", monospace'
-          ctx.fillStyle = '#ff85a1'
+          ctx.fillStyle = currentTheme.css.accentSoft
           ctx.fillText('Every language, every lifetime.', 0, 12)
           ctx.restore()
         }
@@ -1237,9 +1266,15 @@ export function createBouquet(
     ensureLoop()
   }
 
+  function setTheme(theme: DailyFlowerTheme) {
+    loadThemeData(theme)
+    openStart = performance.now()
+    ensureLoop()
+  }
+
   resize()
   notifyZoomState()
   ensureLoop()
 
-  return { render, resize, zoomToRose, zoomBy, resetZoom, isZoomed }
+  return { render, resize, setTheme, zoomToRose, zoomBy, resetZoom, isZoomed }
 }

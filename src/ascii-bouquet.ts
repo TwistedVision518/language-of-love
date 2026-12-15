@@ -1,5 +1,6 @@
 import { languages, type Language } from './languages.ts'
 import { messages } from './messages.ts'
+import { dailyThemes, type DailyFlowerTheme, type FlowerShape } from './themes.ts'
 
 export interface RoseSpec {
   readonly x: number // normalized [-1, 1] in bouquet space
@@ -9,7 +10,7 @@ export interface RoseSpec {
   readonly seed: number
 }
 
-// 12 sculpted multicolored roses arranged in a balanced organic dome.
+// 12 sculpted blooms arranged in a balanced organic dome.
 export const roseSpecs: readonly RoseSpec[] = [
   { x: 0.00, y: -0.14, radius: 0.255, color: 0, seed: 0.2 },
   { x: -0.44, y: -0.22, radius: 0.21, color: 3, seed: 1.1 },
@@ -25,20 +26,7 @@ export const roseSpecs: readonly RoseSpec[] = [
   { x: 0.11, y: 0.27, radius: 0.18, color: 4, seed: 5.7 },
 ]
 
-// 6 harmonious crimson-to-velvet-red rose palettes so all 12 roses read as one
-// cohesive, dramatic red rose bouquet while keeping each bloom distinct:
-// [deep velvety fold, rich crimson, bright scarlet/rose, delicate petal-edge highlight]
-export const rosePalettes: readonly (readonly [string, string, string, string])[] = [
-  ['#4f081a', '#a81135', '#e62952', '#ff9eb5'], // Classic Deep Crimson
-  ['#590b1d', '#bd173c', '#f03e65', '#ffb3c4'], // Velvet Ruby
-  ['#420615', '#910d2c', '#d11f48', '#ff8da8'], // Dark Burgundy Red
-  ['#610d20', '#cc1b42', '#ff476f', '#ffc2d1'], // Luminous Scarlet
-  ['#52091b', '#b31438', '#e83159', '#ffa8bd'], // Rose Carmine
-  ['#470717', '#9c0f30', '#db234c', '#ff94ae'], // Midnight Crimson
-]
-
-const foliagePalette = ['#0d2e26', '#185444', '#2a7d65', '#5eb89b'] as const
-const ribbonPalette = ['#5e091d', '#b8143a', '#f0325d', '#ffb3c4'] as const
+export const rosePalettes = dailyThemes[0]!.palettes
 
 export interface PetalCell {
   readonly x: number
@@ -72,8 +60,6 @@ export interface DriftingPetal {
   readonly phase: number
 }
 
-// Segment each of the 117 phrases into intact grapheme clusters so Indic,
-// Arabic, CJK, and accented characters never split mid-ligature.
 const segmenter = typeof Intl !== 'undefined' && 'Segmenter' in Intl
   ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
   : null
@@ -110,7 +96,125 @@ function clampUpright(rad: number): number {
   return a * 0.52
 }
 
-export function buildBouquetCells(): {
+interface ShapeSample {
+  readonly inside: boolean
+  readonly shade: number
+  readonly ring: number
+  readonly useCore: boolean
+}
+
+// Evaluates each botanical silhouette in local bloom coordinates.
+function sampleFlowerShape(
+  shape: FlowerShape,
+  rx: number,
+  ry: number,
+  radius: number,
+  seed: number,
+  gx: number,
+  gy: number,
+): ShapeSample {
+  const dist = Math.hypot(rx, ry * 1.03)
+  const normR = dist / radius
+  const theta = Math.atan2(ry, rx)
+
+  if (shape === 'sunflower') {
+    // Rich Fibonacci seed disc in the center + 14 pointed golden ray petals
+    if (normR <= 0.43) {
+      const spiral = 0.5 + 0.5 * Math.sin(normR * 22 + theta * 5 + seed)
+      const rim = normR > 0.34 ? 0.24 : 0
+      const shade = Math.max(0.06, Math.min(0.95, 0.14 + spiral * 0.52 + rim))
+      return { inside: true, shade, ring: Math.floor(normR * 5), useCore: true }
+    }
+    const rays = 14
+    const rayWave = Math.pow(0.5 + 0.5 * Math.cos(rays * theta + seed), 1.45)
+    const maxR = 0.48 + 0.56 * rayWave
+    if (normR > maxR) return { inside: false, shade: 0, ring: 0, useCore: false }
+    const tipLight = (normR - 0.42) / Math.max(0.12, maxR - 0.42)
+    const shade = Math.max(0.12, Math.min(0.98, 0.22 + rayWave * 0.44 + tipLight * 0.32))
+    return { inside: true, shade, ring: Math.min(5, Math.floor(normR * 5)), useCore: false }
+  }
+
+  if (shape === 'spider-lily') {
+    // 6 slender starburst recurved petals + graceful long stamens
+    const petals = 6
+    const wave = Math.pow(0.5 + 0.5 * Math.cos(petals * theta + seed + normR * 0.8), 3.4)
+    const petalLimit = 0.26 + 0.80 * wave
+    // Delicate thin filaments/stamens radiating between petals
+    const stamenWave = Math.pow(0.5 + 0.5 * Math.cos(petals * (theta + Math.PI / petals) + seed - normR * 0.4), 18)
+    const onStamen = stamenWave > 0.65 && normR <= 1.08 && normR >= 0.22
+    if (normR > petalLimit && !onStamen) return { inside: false, shade: 0, ring: 0, useCore: false }
+    if (onStamen && normR > petalLimit) {
+      const tip = normR > 0.92 ? 0.96 : 0.62
+      return { inside: true, shade: tip, ring: 4, useCore: true }
+    }
+    const shade = Math.max(0.1, Math.min(0.98, 0.18 + wave * 0.45 + normR * 0.36))
+    return { inside: true, shade, ring: Math.min(5, Math.floor(normR * 5)), useCore: normR < 0.2 }
+  }
+
+  if (shape === 'orchid') {
+    // Iconic bilateral Phalaenopsis moth orchid:
+    // broad butterfly lateral wings + dorsal sepal + 2 lower sepals + sculpted central lip
+    const nx = rx / radius
+    const ny = ry / radius
+    // Central lip (labellum)
+    const lipDist = Math.hypot(nx * 1.45, (ny - 0.1) * 1.15)
+    if (lipDist < 0.34) {
+      const shade = Math.max(0.1, Math.min(0.96, 0.24 + (1 - lipDist / 0.34) * 0.65))
+      return { inside: true, shade, ring: 0, useCore: true }
+    }
+    // 2 wide lateral butterfly wings
+    const leftWing = Math.hypot((nx + 0.44) * 1.05, (ny + 0.04) * 1.38)
+    const rightWing = Math.hypot((nx - 0.44) * 1.05, (ny + 0.04) * 1.38)
+    // Top dorsal sepal
+    const topSepal = Math.hypot(nx * 1.48, (ny + 0.52) * 1.12)
+    // 2 lower sepals
+    const botLeft = Math.hypot((nx + 0.30) * 1.45, (ny - 0.46) * 1.25)
+    const botRight = Math.hypot((nx - 0.30) * 1.45, (ny - 0.46) * 1.25)
+    const best = Math.min(leftWing, rightWing, topSepal, botLeft, botRight)
+    if (best > 0.52) return { inside: false, shade: 0, ring: 0, useCore: false }
+    const edge = 1 - best / 0.52
+    const vein = 0.5 + 0.5 * Math.cos(theta * 9 + seed)
+    const shade = Math.max(0.1, Math.min(0.98, 0.16 + (1 - edge) * 0.54 + vein * 0.22))
+    return { inside: true, shade, ring: Math.min(5, Math.floor(normR * 5)), useCore: false }
+  }
+
+  if (shape === 'peony') {
+    // Cloud-like multi-ruffled layered peony petals
+    const lobes = normR < 0.4 ? 7 : 9
+    const twist = normR * 2.1 + seed
+    const wave = 0.5 + 0.5 * Math.cos(lobes * theta + twist)
+    const maxR = 0.88 + 0.16 * Math.pow(wave, 0.5)
+    if (normR > maxR) return { inside: false, shade: 0, ring: 0, useCore: false }
+    const ringCoord = normR * 6.0 + 0.4 * Math.sin(lobes * theta + twist)
+    const ringFrac = ringCoord - Math.floor(ringCoord)
+    const ridge = Math.pow(Math.sin(ringFrac * Math.PI), 0.65)
+    const shade = Math.max(0.1, Math.min(0.98, 0.16 + ridge * 0.54 + normR * 0.24))
+    return { inside: true, shade, ring: Math.min(5, Math.floor(ringCoord)), useCore: false }
+  }
+
+  // Default: 'rose' (Crimson, Yellow, Midnight Dark)
+  const lobes = normR < 0.42 ? 5 : 6
+  const spiralTwist = normR * 2.8 + seed
+  const petalWave = 0.5 + 0.5 * Math.cos(lobes * theta + spiralTwist)
+  const maxR = 0.86 + 0.16 * Math.pow(petalWave, 0.6)
+  if (normR > maxR) return { inside: false, shade: 0, ring: 0, useCore: false }
+  const ringCoord = normR * 5.0 + 0.32 * Math.sin(lobes * theta + spiralTwist)
+  const ringIndex = Math.min(5, Math.floor(ringCoord))
+  const ringFrac = ringCoord - Math.floor(ringCoord)
+  const ridge = Math.pow(Math.sin(ringFrac * Math.PI), 0.72)
+  const directional = Math.cos(theta + 2.2) * 0.15
+  const coreGlow = normR < 0.22 ? 0.22 : 0
+  if (normR > 0.78 && ridge < 0.24 && (gx + gy) % 2 === 0) {
+    return { inside: false, shade: 0, ring: 0, useCore: false }
+  }
+  const shade = Math.max(
+    0.06,
+    Math.min(0.98, 0.12 + ridge * 0.56 + normR * 0.18 + directional + coreGlow),
+  )
+  return { inside: true, shade, ring: ringIndex, useCore: false }
+}
+
+export function buildBouquetCells(theme: DailyFlowerTheme = dailyThemes[0]!): {
   cells: PetalCell[]
   roseCells: PetalCell[][]
   drifting: DriftingPetal[]
@@ -160,7 +264,7 @@ export function buildBouquetCells(): {
         roseIndex: -1,
         ring: 0,
         shade,
-        color: pickPaletteColor(foliagePalette, shade),
+        color: pickPaletteColor(theme.foliage, shade),
         glyph: Math.abs(dx) < 0.12 ? '│' : dx > 0 ? '╲' : '╱',
         isNonLatin: false,
         angle: clampUpright(Math.atan2(dy, dx)),
@@ -172,7 +276,7 @@ export function buildBouquetCells(): {
     }
   })
 
-  // 2. Sculpted veined leaves tucked behind the rose dome
+  // 2. Sculpted veined leaves tucked behind the bloom dome
   const leafSpecs: readonly [number, number, number, number][] = [
     [-0.48, -0.32, -2.55, 0.25],
     [-0.54, -0.02, -2.95, 0.24],
@@ -209,7 +313,7 @@ export function buildBouquetCells(): {
           roseIndex: -1,
           ring: 0,
           shade,
-          color: pickPaletteColor(foliagePalette, shade),
+          color: pickPaletteColor(theme.foliage, shade),
           glyph: vein ? '─' : nextGraphemeFor(langIdx),
           isNonLatin: !vein && languageIsNonLatin[langIdx]!,
           angle: clampUpright(rot),
@@ -222,53 +326,35 @@ export function buildBouquetCells(): {
     }
   })
 
-  // 3. Crisp, breathable 3D-lit 12-rose ASCII lattice woven from ALL 117 languages
+  // 3. 12 sculpted multilingual ASCII blooms in today's botanical shape
   const drawOrder = [2, 3, 6, 4, 8, 10, 11, 5, 9, 7, 1, 0]
   let globalLangCursor = 0
-  const gridStep = 0.0285
+  const gridStep = theme.shape === 'spider-lily' ? 0.0255 : 0.0285
 
   for (const rIdx of drawOrder) {
     const spec = roseSpecs[rIdx]!
-    const palette = rosePalettes[spec.color]!
-    const halfSpan = Math.ceil((spec.radius * 1.06) / gridStep)
+    const palette = theme.palettes[spec.color % theme.palettes.length]!
+    const corePal = theme.corePalette ?? palette
+    const halfSpan = Math.ceil((spec.radius * 1.1) / gridStep)
 
     for (let gy = -halfSpan; gy <= halfSpan; gy++) {
       const ry = gy * gridStep
       const rowLangIdx = (rIdx + (gy + halfSpan) * 4) % languages.length
       for (let gx = -halfSpan; gx <= halfSpan; gx++) {
         const rx = gx * gridStep
-        const dist = Math.hypot(rx, ry * 1.03)
-        if (dist > spec.radius * 1.04) continue
+        const sample = sampleFlowerShape(theme.shape, rx, ry, spec.radius, spec.seed, gx, gy)
+        if (!sample.inside) continue
 
         const theta = Math.atan2(ry, rx)
-        const normR = dist / spec.radius
-        const lobes = normR < 0.42 ? 5 : 6
-        const spiralTwist = normR * 2.8 + spec.seed
-        const petalWave = 0.5 + 0.5 * Math.cos(lobes * theta + spiralTwist)
-        const maxR = spec.radius * (0.86 + 0.16 * Math.pow(petalWave, 0.6))
-        if (dist > maxR) continue
+        const normR = Math.hypot(rx, ry) / spec.radius
 
-        const ringCoord = normR * 5.0 + 0.32 * Math.sin(lobes * theta + spiralTwist)
-        const ringIndex = Math.min(5, Math.floor(ringCoord))
-        const ringFrac = ringCoord - Math.floor(ringCoord)
-        const ridge = Math.pow(Math.sin(ringFrac * Math.PI), 0.72)
-        const directional = Math.cos(theta + 2.2) * 0.15
-        const coreGlow = normR < 0.22 ? 0.22 : 0
-        const shade = Math.max(
-          0.06,
-          Math.min(0.98, 0.12 + ridge * 0.56 + normR * 0.18 + directional + coreGlow),
-        )
-
-        if (normR > 0.78 && ridge < 0.24 && (gx + gy) % 2 === 0) continue
-
-        // Weave primary rose language + every single one of the 117 languages cleanly
         const usePrimary = (gy + halfSpan) % 3 === 0
         const langIdx = usePrimary
           ? rIdx
           : ((gx + halfSpan) % 5 === 0 ? (globalLangCursor++ % languages.length) : rowLangIdx)
         const messageIndex = nextMessageFor(langIdx)
         const glyph = nextGraphemeFor(langIdx)
-        const color = pickPaletteColor(palette, shade)
+        const color = pickPaletteColor(sample.useCore ? corePal : palette, sample.shade)
 
         const lodTier =
           (gx % 3 === 0 && gy % 3 === 0) ? 0 :
@@ -281,8 +367,8 @@ export function buildBouquetCells(): {
           ry,
           kind: 'rose',
           roseIndex: rIdx,
-          ring: ringIndex,
-          shade,
+          ring: sample.ring,
+          shade: sample.shade,
           color,
           glyph,
           isNonLatin: languageIsNonLatin[langIdx]!,
@@ -312,7 +398,7 @@ export function buildBouquetCells(): {
         roseIndex: -1,
         ring: 1,
         shade,
-        color: pickPaletteColor(ribbonPalette, shade),
+        color: pickPaletteColor(theme.ribbon, shade),
         glyph: nextGraphemeFor(langIdx),
         isNonLatin: languageIsNonLatin[langIdx]!,
         angle: clampUpright(t + Math.PI * 0.5),
@@ -334,7 +420,7 @@ export function buildBouquetCells(): {
         roseIndex: -1,
         ring: 1,
         shade,
-        color: pickPaletteColor(ribbonPalette, shade),
+        color: pickPaletteColor(theme.ribbon, shade),
         glyph: nextGraphemeFor(langIdx),
         isNonLatin: languageIsNonLatin[langIdx]!,
         angle: clampUpright(side * 0.35),
@@ -355,7 +441,7 @@ export function buildBouquetCells(): {
       roseIndex: -1,
       ring: 0,
       shade: 0.9,
-      color: ribbonPalette[3],
+      color: theme.ribbon[3],
       glyph: '♥',
       isNonLatin: false,
       angle: 0,
@@ -379,7 +465,7 @@ export function buildBouquetCells(): {
     const lang = languages[i]!
     return {
       x, y, phoneX, phoneY, depth, size,
-      color: rosePalettes[colorIdx]![2],
+      color: theme.palettes[colorIdx % theme.palettes.length]![2],
       phrase: lang.phrase,
       angle,
       phase: i * 1.4,

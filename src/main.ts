@@ -3,6 +3,7 @@ import { createBouquet, paint, roseColor } from './bouquet.ts'
 import { setupDialogs } from './dialogs.ts'
 import { languages } from './languages.ts'
 import { enableMusic } from './music.ts'
+import { dailyThemes, getInitialDay, type DailyFlowerTheme } from './themes.ts'
 
 const cover = document.getElementById('cover')!
 const reader = document.getElementById('reader')!
@@ -12,7 +13,25 @@ const phrase = document.getElementById('phrase')!
 const reading = document.getElementById('reading')!
 const native = document.getElementById('native')!
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
-const inks = ['#ff5c82', '#ff85a1', '#f03e65', '#ffa8bd', '#e62952', '#ff7096']
+let activeTheme: DailyFlowerTheme = dailyThemes[getInitialDay()]!
+let inks: readonly string[] = activeTheme.readerInks
+
+function applyThemeCss(theme: DailyFlowerTheme) {
+  const root = document.documentElement.style
+  root.setProperty('--paper', theme.css.paper)
+  root.setProperty('--bg-top', theme.css.bgTop)
+  root.setProperty('--bg-mid', theme.css.bgMid)
+  root.setProperty('--bg-bot', theme.css.bgBot)
+  root.setProperty('--red', theme.css.accent)
+  root.setProperty('--cyan', theme.css.accentSoft)
+  root.setProperty('--petal', theme.css.accent)
+  root.setProperty('--title-grad', theme.css.titleGrad)
+  root.setProperty('--aurora-a', theme.css.auroraA)
+  root.setProperty('--aurora-b', theme.css.auroraB)
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.css.paper)
+  inks = theme.readerInks
+}
+applyThemeCss(activeTheme)
 
 const bouquet = createBouquet(choose, (zoomed) => {
   if (zoomed) {
@@ -22,7 +41,7 @@ const bouquet = createBouquet(choose, (zoomed) => {
     note.hidden = false
     home.hidden = true
   }
-})
+}, activeTheme)
 const journey = document.getElementById('journey')!
 
 // Keep each language at a stable, brisk scroll interval across phone rotations.
@@ -183,6 +202,41 @@ document.getElementById('inspect-rose')!.onclick = () => {
 }
 setupDialogs(choose)
 enableMusic()
+
+// Build the whisper-quiet 7-day flower switcher (defaults to today's flower)
+const dayDots = document.getElementById('day-dots')!
+const dayFlower = document.getElementById('day-flower')!
+const dayButtons = dailyThemes.map((theme) => {
+  const btn = document.createElement('button')
+  btn.className = 'day-btn'
+  btn.textContent = theme.shortDay
+  btn.title = `${theme.dayName} · ${theme.flowerName}`
+  btn.ariaLabel = `${theme.dayName}: ${theme.flowerName}`
+  btn.onclick = () => selectDay(theme.day)
+  dayDots.append(btn)
+  return btn
+})
+
+function selectDay(dayIndex: number) {
+  const theme = dailyThemes[dayIndex % dailyThemes.length]!
+  activeTheme = theme
+  applyThemeCss(theme)
+  bouquet.setTheme(theme)
+  dayFlower.textContent = `${theme.dayName} · ${theme.flowerName}`
+  dayButtons.forEach((btn, i) => {
+    btn.ariaPressed = String(i === theme.day)
+  })
+  if (current >= 0) {
+    reader.style.setProperty('--accent', inks[roseColor(current)]!)
+    paint(roseColor(current), document.getElementById('rose')!)
+  }
+}
+
+dayFlower.textContent = `${activeTheme.dayName} · ${activeTheme.flowerName}`
+dayButtons.forEach((btn, i) => {
+  btn.ariaPressed = String(i === activeTheme.day)
+})
+
 requestDraw()
 
 // Subtle Framer Motion spring entrance on initial load

@@ -3,7 +3,7 @@ import { createBouquet, paint, roseColor } from './bouquet.ts'
 import { setupDialogs } from './dialogs.ts'
 import { languages } from './languages.ts'
 import { enableMusic } from './music.ts'
-import { dailyThemes, getInitialDay, type DailyFlowerTheme } from './themes.ts'
+import { allThemes, dailyThemes, getInitialTheme, specialThemes, type DailyFlowerTheme } from './themes.ts'
 
 const cover = document.getElementById('cover')!
 const reader = document.getElementById('reader')!
@@ -13,7 +13,7 @@ const phrase = document.getElementById('phrase')!
 const reading = document.getElementById('reading')!
 const native = document.getElementById('native')!
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
-let activeTheme: DailyFlowerTheme = dailyThemes[getInitialDay()]!
+let activeTheme: DailyFlowerTheme = getInitialTheme()
 let inks: readonly string[] = activeTheme.readerInks
 
 function applyThemeCss(theme: DailyFlowerTheme) {
@@ -203,28 +203,45 @@ document.getElementById('inspect-rose')!.onclick = () => {
 setupDialogs(choose)
 enableMusic()
 
-// Build the whisper-quiet 7-day flower switcher (defaults to today's flower)
+// Build the whisper-quiet 7-day + special-dates flower switcher
 const dayDots = document.getElementById('day-dots')!
 const dayFlower = document.getElementById('day-flower')!
-const dayButtons = dailyThemes.map((theme) => {
-  const btn = document.createElement('button')
-  btn.className = 'day-btn'
-  btn.textContent = theme.shortDay
-  btn.title = `${theme.dayName} · ${theme.flowerName}`
-  btn.ariaLabel = `${theme.dayName}: ${theme.flowerName}`
-  btn.onclick = () => selectDay(theme.day)
-  dayDots.append(btn)
-  return btn
-})
+const themeButtons = new Map<string, HTMLButtonElement>()
 
-function selectDay(dayIndex: number) {
-  const theme = dailyThemes[dayIndex % dailyThemes.length]!
+function addThemeButton(theme: DailyFlowerTheme, isSpecial = false) {
+  const btn = document.createElement('button')
+  btn.className = isSpecial ? 'day-btn special-btn' : 'day-btn'
+  btn.textContent = theme.shortDay
+  btn.title = theme.occasion
+    ? `${theme.dayName} · ${theme.occasion} · ${theme.flowerName}`
+    : `${theme.dayName} · ${theme.flowerName}`
+  btn.ariaLabel = isSpecial ? `${theme.shortDay} ${btn.title}` : btn.title
+  btn.onclick = () => selectTheme(theme)
+  dayDots.append(btn)
+  themeButtons.set(theme.id, btn)
+}
+
+dailyThemes.forEach(t => addThemeButton(t, false))
+const divider = document.createElement('span')
+divider.className = 'day-sep'
+divider.setAttribute('aria-hidden', 'true')
+dayDots.append(divider)
+specialThemes.forEach(t => addThemeButton(t, true))
+
+function formatThemeLabel(theme: DailyFlowerTheme) {
+  return theme.occasion
+    ? `${theme.dayName} · ${theme.occasion} · ${theme.flowerName}`
+    : `${theme.dayName} · ${theme.flowerName}`
+}
+
+function selectTheme(theme: DailyFlowerTheme) {
   activeTheme = theme
   applyThemeCss(theme)
   bouquet.setTheme(theme)
-  dayFlower.textContent = `${theme.dayName} · ${theme.flowerName}`
-  dayButtons.forEach((btn, i) => {
-    btn.ariaPressed = String(i === theme.day)
+  dayFlower.textContent = formatThemeLabel(theme)
+  allThemes.forEach(t => {
+    const btn = themeButtons.get(t.id)
+    if (btn) btn.ariaPressed = String(t.id === theme.id)
   })
   if (current >= 0) {
     reader.style.setProperty('--accent', inks[roseColor(current)]!)
@@ -232,9 +249,10 @@ function selectDay(dayIndex: number) {
   }
 }
 
-dayFlower.textContent = `${activeTheme.dayName} · ${activeTheme.flowerName}`
-dayButtons.forEach((btn, i) => {
-  btn.ariaPressed = String(i === activeTheme.day)
+dayFlower.textContent = formatThemeLabel(activeTheme)
+allThemes.forEach(t => {
+  const btn = themeButtons.get(t.id)
+  if (btn) btn.ariaPressed = String(t.id === activeTheme.id)
 })
 
 requestDraw()

@@ -178,6 +178,54 @@ function sampleFlowerShape(
     return { inside: true, shade, ring: Math.min(5, Math.floor(normR * 5)), useCore: false }
   }
 
+  if (shape === 'cherry-blossom') {
+    // Iconic 5 heart-notched sakura petals with warm golden-blush stamen center
+    if (normR < 0.22) {
+      const stamen = 0.5 + 0.5 * Math.cos(10 * theta + seed)
+      return { inside: true, shade: 0.3 + stamen * 0.65, ring: 0, useCore: true }
+    }
+    const petals = 5
+    const a = petals * theta + seed
+    const lobe = 0.5 + 0.5 * Math.cos(a)
+    // Characteristic sakura cleft notch right at the outer tip of each petal
+    const tipNotch = 1 - 0.16 * Math.pow(Math.max(0, Math.cos(a)), 10)
+    const maxR = (0.34 + 0.70 * Math.pow(lobe, 0.75)) * tipNotch
+    if (normR > maxR) return { inside: false, shade: 0, ring: 0, useCore: false }
+    const petalFade = (normR - 0.2) / Math.max(0.15, maxR - 0.2)
+    const shade = Math.max(0.12, Math.min(0.98, 0.22 + petalFade * 0.56 + lobe * 0.2))
+    return { inside: true, shade, ring: Math.min(5, Math.floor(normR * 5)), useCore: false }
+  }
+
+  if (shape === 'hydrangea') {
+    // Lush spherical hydrangea dome composed of 7 overlapping 4-petal star florets
+    const nx = rx / radius
+    const ny = ry / radius
+    if (normR > 1.06) return { inside: false, shade: 0, ring: 0, useCore: false }
+    let bestD = 99
+    let bestWave = 0
+    let floretCenter = false
+    for (let f = 0; f < 7; f++) {
+      const fx = f === 0 ? 0 : Math.cos((f - 1) * (Math.PI / 3) + seed * 0.5) * 0.52
+      const fy = f === 0 ? 0 : Math.sin((f - 1) * (Math.PI / 3) + seed * 0.5) * 0.52
+      const dx = nx - fx
+      const dy = ny - fy
+      const d = Math.hypot(dx, dy)
+      const fa = Math.atan2(dy, dx)
+      const fWave = 0.5 + 0.5 * Math.cos(4 * fa + seed + f * 0.7)
+      const fMax = 0.26 + 0.24 * Math.pow(fWave, 0.75)
+      if (d <= fMax && d < bestD) {
+        bestD = d
+        bestWave = fWave
+        floretCenter = d < 0.09
+      }
+    }
+    if (bestD > 10) return { inside: false, shade: 0, ring: 0, useCore: false }
+    const shade = floretCenter
+      ? 0.92
+      : Math.max(0.12, Math.min(0.98, 0.16 + bestWave * 0.44 + (bestD / 0.5) * 0.34))
+    return { inside: true, shade, ring: Math.min(5, Math.floor(normR * 5)), useCore: floretCenter }
+  }
+
   if (shape === 'peony') {
     // Cloud-like multi-ruffled layered peony petals
     const lobes = normR < 0.4 ? 7 : 9

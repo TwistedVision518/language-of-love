@@ -1,10 +1,20 @@
-export type FlowerShape = 'rose' | 'spider-lily' | 'sunflower' | 'orchid' | 'peony'
+export type FlowerShape =
+  | 'rose'
+  | 'spider-lily'
+  | 'sunflower'
+  | 'orchid'
+  | 'peony'
+  | 'cherry-blossom'
+  | 'hydrangea'
 
 export interface DailyFlowerTheme {
-  readonly day: number // 0 = Sunday .. 6 = Saturday
+  readonly id: string
+  readonly day: number // 0 = Sunday .. 6 = Saturday, -1 for special dates
   readonly shortDay: string
   readonly dayName: string
   readonly flowerName: string
+  readonly specialDate?: readonly [number, number] // [month 1-12, day 1-31]
+  readonly occasion?: string
   readonly shape: FlowerShape
   readonly palettes: readonly (readonly [string, string, string, string])[]
   readonly corePalette?: readonly [string, string, string, string] // e.g., sunflower disc / orchid lip
@@ -34,6 +44,7 @@ export interface DailyFlowerTheme {
 export const dailyThemes: readonly DailyFlowerTheme[] = [
   // 0 · Sunday — Classic Crimson Roses
   {
+    id: 'sun',
     day: 0,
     shortDay: 'S',
     dayName: 'Sunday',
@@ -71,6 +82,7 @@ export const dailyThemes: readonly DailyFlowerTheme[] = [
   },
   // 1 · Monday — Red Spider Lilies
   {
+    id: 'mon',
     day: 1,
     shortDay: 'M',
     dayName: 'Monday',
@@ -109,6 +121,7 @@ export const dailyThemes: readonly DailyFlowerTheme[] = [
   },
   // 2 · Tuesday — Yellow Roses
   {
+    id: 'tue',
     day: 2,
     shortDay: 'T',
     dayName: 'Tuesday',
@@ -146,6 +159,7 @@ export const dailyThemes: readonly DailyFlowerTheme[] = [
   },
   // 3 · Wednesday — Sunflowers
   {
+    id: 'wed',
     day: 3,
     shortDay: 'W',
     dayName: 'Wednesday',
@@ -184,6 +198,7 @@ export const dailyThemes: readonly DailyFlowerTheme[] = [
   },
   // 4 · Thursday — Velvet Orchids
   {
+    id: 'thu',
     day: 4,
     shortDay: 'T',
     dayName: 'Thursday',
@@ -222,6 +237,7 @@ export const dailyThemes: readonly DailyFlowerTheme[] = [
   },
   // 5 · Friday — Midnight Dark Roses
   {
+    id: 'fri',
     day: 5,
     shortDay: 'F',
     dayName: 'Friday',
@@ -259,6 +275,7 @@ export const dailyThemes: readonly DailyFlowerTheme[] = [
   },
   // 6 · Saturday — Blush Peonies
   {
+    id: 'sat',
     day: 6,
     shortDay: 'S',
     dayName: 'Saturday',
@@ -296,13 +313,153 @@ export const dailyThemes: readonly DailyFlowerTheme[] = [
   },
 ]
 
-export function getInitialDay(): number {
+export const specialThemes: readonly DailyFlowerTheme[] = [
+  // Jan 1 (2003) — Her Birthday · Cherry Blossoms
+  {
+    id: 'jan-1',
+    day: -1,
+    shortDay: '1/1',
+    dayName: 'Jan 1',
+    flowerName: 'Cherry Blossoms',
+    specialDate: [1, 1],
+    occasion: 'Happy Birthday',
+    shape: 'cherry-blossom',
+    palettes: [
+      ['#5c2038', '#c96b8e', '#f7adc8', '#fff0f6'],
+      ['#66253e', '#d97a9d', '#ffbed6', '#fff5f9'],
+      ['#4f1a30', '#b85c7e', '#eb9bb8', '#ffe8f0'],
+      ['#6e2a45', '#e385a8', '#ffc7dc', '#ffffff'],
+      ['#591f36', '#c46689', '#f2a5c1', '#ffedf4'],
+      ['#4a182c', '#ad5576', '#e091ae', '#ffe3ed'],
+    ],
+    corePalette: ['#6e3818', '#d98a36', '#f7c86a', '#fff4cc'],
+    foliage: ['#1c2620', '#33473b', '#4d6b59', '#82a38f'],
+    ribbon: ['#66253e', '#d97a9d', '#ffbed6', '#fff5f9'],
+    petalTones: ['#f7adc8', '#ffbed6', '#e385a8', '#fff0f6', '#d97a9d'],
+    emberTones: ['#fff0f6', '#ffbed6', '#f7c86a', '#ffffff'],
+    readerInks: ['#ffbed6', '#fff0f6', '#f7adc8', '#ffc7dc', '#e385a8', '#ffe3ed'],
+    css: {
+      paper: '#090608',
+      bgTop: '#190e14',
+      bgMid: '#0b070a',
+      bgBot: '#060406',
+      accent: '#f08db2',
+      accentSoft: '#ffd1e2',
+      titleGrad: 'linear-gradient(115deg, #ffc7dc 0%, #e385a8 50%, #fff5f9 100%)',
+      auroraA: 'rgba(240, 141, 178, 0.18)',
+      auroraB: 'rgba(156, 72, 106, 0.13)',
+      auraRgba0: 'rgba(255, 190, 214, 0.16)',
+      auraRgba1: 'rgba(217, 122, 157, 0.06)',
+      ringA: '#f08db2',
+      ringB: '#ffd1e2',
+      comet: '#fff0f6',
+    },
+  },
+  // May 18 (2005) — His Birthday · Blue Hydrangeas
+  {
+    id: 'may-18',
+    day: -1,
+    shortDay: '5/18',
+    dayName: 'May 18',
+    flowerName: 'Blue Hydrangeas',
+    specialDate: [5, 18],
+    occasion: 'Birthday',
+    shape: 'hydrangea',
+    palettes: [
+      ['#1a2b5c', '#3b64b8', '#7ba4f0', '#dbe8ff'],
+      ['#20336b', '#4673cc', '#8cb4fa', '#e6efff'],
+      ['#16244f', '#3258a6', '#6c95e3', '#cfe0ff'],
+      ['#243875', '#5280db', '#9ec2ff', '#edf4ff'],
+      ['#1d2f63', '#406ac2', '#82abf5', '#e0ebff'],
+      ['#142047', '#2d5099', '#638bd6', '#c7daff'],
+    ],
+    corePalette: ['#243875', '#6b8ce3', '#b8ccff', '#f2f6ff'],
+    foliage: ['#0e2624', '#1b4744', '#2e6e69', '#61a39e'],
+    ribbon: ['#20336b', '#4673cc', '#8cb4fa', '#e6efff'],
+    petalTones: ['#7ba4f0', '#4673cc', '#9ec2ff', '#3258a6', '#8cb4fa'],
+    emberTones: ['#dbe8ff', '#edf4ff', '#8cb4fa', '#ffffff'],
+    readerInks: ['#8cb4fa', '#dbe8ff', '#7ba4f0', '#9ec2ff', '#6c95e3', '#e6efff'],
+    css: {
+      paper: '#06080d',
+      bgTop: '#0b1224',
+      bgMid: '#070a12',
+      bgBot: '#05060a',
+      accent: '#7ba4f0',
+      accentSoft: '#c7daff',
+      titleGrad: 'linear-gradient(115deg, #9ec2ff 0%, #638bd6 50%, #e6efff 100%)',
+      auroraA: 'rgba(108, 149, 227, 0.18)',
+      auroraB: 'rgba(45, 80, 153, 0.15)',
+      auraRgba0: 'rgba(140, 180, 250, 0.16)',
+      auraRgba1: 'rgba(70, 115, 204, 0.06)',
+      ringA: '#7ba4f0',
+      ringB: '#c7daff',
+      comet: '#e6efff',
+    },
+  },
+  // May 27 (2026) — The Day We Met · Blush Hydrangeas
+  {
+    id: 'may-27',
+    day: -1,
+    shortDay: '5/27',
+    dayName: 'May 27',
+    flowerName: 'Blush Hydrangeas',
+    specialDate: [5, 27],
+    occasion: 'The Day We Met',
+    shape: 'hydrangea',
+    palettes: [
+      ['#3d1d4f', '#8b4fa8', '#cf96e8', '#f5e3ff'],
+      ['#4a2052', '#a8599e', '#e3a1d8', '#fae8f7'],
+      ['#331845', '#7b4499', '#be84db', '#eed9fa'],
+      ['#522459', '#b865ab', '#edb0e2', '#fff0fc'],
+      ['#421f54', '#9454ad', '#d69ce8', '#f7e6ff'],
+      ['#2e163d', '#6e3d8c', '#b078cf', '#e8d1f5'],
+    ],
+    corePalette: ['#5c2046', '#c9649c', '#f5a6cf', '#ffe8f4'],
+    foliage: ['#102624', '#1e4743', '#326e68', '#68a69f'],
+    ribbon: ['#4a2052', '#a8599e', '#e3a1d8', '#fae8f7'],
+    petalTones: ['#cf96e8', '#e3a1d8', '#a8599e', '#f5a6cf', '#be84db'],
+    emberTones: ['#f5e3ff', '#fae8f7', '#e3a1d8', '#ffffff'],
+    readerInks: ['#e3a1d8', '#f5e3ff', '#cf96e8', '#edb0e2', '#f5a6cf', '#fae8f7'],
+    css: {
+      paper: '#08060b',
+      bgTop: '#160d1c',
+      bgMid: '#09070d',
+      bgBot: '#060408',
+      accent: '#d69ce8',
+      accentSoft: '#f5d4f0',
+      titleGrad: 'linear-gradient(115deg, #edb0e2 0%, #b865ab 50%, #f5e3ff 100%)',
+      auroraA: 'rgba(207, 150, 232, 0.18)',
+      auroraB: 'rgba(139, 79, 168, 0.14)',
+      auraRgba0: 'rgba(227, 161, 216, 0.16)',
+      auraRgba1: 'rgba(168, 89, 158, 0.06)',
+      ringA: '#d69ce8',
+      ringB: '#f5d4f0',
+      comet: '#fae8f7',
+    },
+  },
+]
+
+export const allThemes: readonly DailyFlowerTheme[] = [...dailyThemes, ...specialThemes]
+
+export function getInitialTheme(): DailyFlowerTheme {
   if (typeof location !== 'undefined') {
-    const param = new URLSearchParams(location.search).get('day')
-    if (param !== null) {
-      const n = Number(param)
-      if (Number.isInteger(n) && n >= 0 && n <= 6) return n
+    const params = new URLSearchParams(location.search)
+    const dateParam = params.get('date')
+    if (dateParam) {
+      const match = specialThemes.find(t => t.id === dateParam || t.shortDay === dateParam)
+      if (match) return match
+    }
+    const dayParam = params.get('day')
+    if (dayParam !== null) {
+      const n = Number(dayParam)
+      if (Number.isInteger(n) && n >= 0 && n <= 6) return dailyThemes[n]!
     }
   }
-  return new Date().getDay()
+  const now = new Date()
+  const month = now.getMonth() + 1
+  const date = now.getDate()
+  const special = specialThemes.find(
+    t => t.specialDate && t.specialDate[0] === month && t.specialDate[1] === date,
+  )
+  return special ?? dailyThemes[now.getDay()]!
 }

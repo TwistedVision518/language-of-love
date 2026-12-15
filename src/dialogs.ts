@@ -20,8 +20,15 @@ function setupBook() {
     for (let i = start; i < start + pageSize; i++) {
       const { code, phrase, name } = messages[i]!
       const entry = document.createElement('div')
-      entry.className = i === 0 || i === messages.length - 1 ? 'entry milestone' : 'entry'
-      const suffix = i === 0 ? ' · The first ♥' : i === messages.length - 1 ? ' · And still counting ♥' : ''
+      const milestones: Record<number, string> = {
+        0: ' · The first ♥',
+        2002: ' · Jan 1, 2003 ♥',
+        2004: ' · May 18, 2005 ♥',
+        2025: ' · May 27, 2026 ♥',
+        21999: ' · And still counting ♥',
+      }
+      const suffix = milestones[i] ?? ''
+      entry.className = suffix ? 'entry milestone' : 'entry'
       entry.dataset.label = numbers.format(i + 1) + ' · ' + name + suffix
       entry.lang = code
       entry.dir = 'auto'

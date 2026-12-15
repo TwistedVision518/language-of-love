@@ -226,6 +226,25 @@ function sampleFlowerShape(
     return { inside: true, shade, ring: Math.min(5, Math.floor(normR * 5)), useCore: floretCenter }
   }
 
+  if (shape === 'bougainvillea') {
+    // 3 papery triangular-heart bougainvillea bracts surrounding tiny pearl-white florets
+    if (normR < 0.20) {
+      const floret = 0.5 + 0.5 * Math.cos(3 * theta + seed + 1.0)
+      return { inside: true, shade: 0.48 + floret * 0.5, ring: 0, useCore: true }
+    }
+    const bracts = 3
+    const a = bracts * theta + seed
+    const lobe = 0.5 + 0.5 * Math.cos(a)
+    // Broad papery heart-ovate bract tapering gently toward the outer tip
+    const maxR = 0.24 + 0.82 * Math.pow(lobe, 0.68)
+    if (normR > maxR) return { inside: false, shade: 0, ring: 0, useCore: false }
+    // Subtle central midrib vein + papery edge sheen
+    const vein = Math.pow(Math.max(0, Math.cos(a)), 6) * 0.22
+    const edge = (normR - 0.18) / Math.max(0.15, maxR - 0.18)
+    const shade = Math.max(0.10, Math.min(0.98, 0.18 + edge * 0.48 + lobe * 0.18 + vein))
+    return { inside: true, shade, ring: Math.min(5, Math.floor(normR * 5)), useCore: false }
+  }
+
   if (shape === 'peony') {
     // Cloud-like multi-ruffled layered peony petals
     const lobes = normR < 0.4 ? 7 : 9

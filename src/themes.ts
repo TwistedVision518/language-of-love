@@ -6,6 +6,7 @@ export type FlowerShape =
   | 'peony'
   | 'cherry-blossom'
   | 'hydrangea'
+  | 'bougainvillea'
 
 export interface DailyFlowerTheme {
   readonly id: string
@@ -435,6 +436,47 @@ export const specialThemes: readonly DailyFlowerTheme[] = [
       ringA: '#d69ce8',
       ringB: '#f5d4f0',
       comet: '#fae8f7',
+    },
+  },
+  // Jun 23 (2026) — The Day We Met Again · Bougainvillea
+  {
+    id: 'jun-23',
+    day: -1,
+    shortDay: '6/23',
+    dayName: 'Jun 23',
+    flowerName: 'Bougainvillea',
+    specialDate: [6, 23],
+    occasion: 'The Day We Met Again',
+    shape: 'bougainvillea',
+    palettes: [
+      ['#520a33', '#b5196c', '#eb4b9a', '#ffc2e0'],
+      ['#5e0e3c', '#c72279', '#f55ea9', '#ffd1e8'],
+      ['#45082a', '#9e145d', '#d93d8a', '#ffb3d9'],
+      ['#661142', '#d42983', '#ff6bb5', '#ffdbec'],
+      ['#4d0a30', '#ad1766', '#e34493', '#ffbadc'],
+      ['#3d0726', '#911155', '#cc3580', '#ffa6d1'],
+    ],
+    corePalette: ['#8a5c3b', '#e8d5b7', '#fff2dc', '#ffffff'],
+    foliage: ['#122618', '#224a2e', '#387349', '#6da87e'],
+    ribbon: ['#5e0e3c', '#c72279', '#f55ea9', '#ffd1e8'],
+    petalTones: ['#eb4b9a', '#b5196c', '#ff6bb5', '#87104f', '#d93d8a'],
+    emberTones: ['#ffc2e0', '#fff2dc', '#ff6bb5', '#ffffff'],
+    readerInks: ['#ff6bb5', '#ffc2e0', '#eb4b9a', '#f55ea9', '#ffd1e8', '#ff94c9'],
+    css: {
+      paper: '#09050a',
+      bgTop: '#1a0a16',
+      bgMid: '#0b060c',
+      bgBot: '#060307',
+      accent: '#eb4b9a',
+      accentSoft: '#ffc2e0',
+      titleGrad: 'linear-gradient(115deg, #ff6bb5 0%, #d42983 50%, #ffdbe9 100%)',
+      auroraA: 'rgba(212, 41, 131, 0.19)',
+      auroraB: 'rgba(135, 16, 79, 0.14)',
+      auraRgba0: 'rgba(255, 107, 181, 0.16)',
+      auraRgba1: 'rgba(181, 25, 108, 0.07)',
+      ringA: '#eb4b9a',
+      ringB: '#ffc2e0',
+      comet: '#ffdbec',
     },
   },
 ]

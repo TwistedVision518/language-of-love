@@ -66,8 +66,8 @@ test('ASCII bouquet weaves all 117 languages across 12 multicolored roses with v
   }
 })
 
-test('all 10 daily and special-date flower themes weave all 117 languages with valid 22,000 indices', () => {
-  assert.equal(allThemes.length, 10)
+test('all 11 daily and special-date flower themes weave all 117 languages with valid 22,000 indices', () => {
+  assert.equal(allThemes.length, 11)
   for (const theme of allThemes) {
     const { cells, roseCells } = buildBouquetCells(theme)
     assert.ok(cells.length > 1000, `${theme.flowerName} should have dense cells, got ${cells.length}`)

@@ -22,6 +22,7 @@ function setupBook() {
       const entry = document.createElement('div')
       const milestones: Record<number, string> = {
         0: ' · The first ♥',
+        622: ' · Jun 23, 2026 ♥',
         2002: ' · Jan 1, 2003 ♥',
         2004: ' · May 18, 2005 ♥',
         2025: ' · May 27, 2026 ♥',
